@@ -1,0 +1,84 @@
+groups:
+  - name: alertas-infraestructura
+    rules:
+      # A1: CPU Alta
+      - alert: CPUAlta
+        expr: 100 - (avg by(instance) (rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uso alto de CPU (A1)"
+          description: "La instancia {{ $labels.instance }} supera el 80% de CPU."
+
+      # A2: Memoria Alta
+      - alert: MemoriaAlta
+        expr: 100 * (1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) > 85
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Uso alto de memoria RAM (A2)"
+          description: "La instancia {{ $labels.instance }} supera el 85% de RAM."
+
+      # A3: Disco Crítico
+      - alert: DiscoCritico
+        expr: 100 * (1 - (node_filesystem_avail_bytes{fstype!~"tmpfs|overlay"} / node_filesystem_size_bytes{fstype!~"tmpfs|overlay"})) > 90
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Disco casi lleno (A3)"
+          description: "El punto de montaje {{ $labels.mountpoint }} supera el 90%."
+
+      # A4: Contenedor Caído
+      - alert: ContenedorCaido
+        expr: absent(container_last_seen{name=~".+"}) or (time() - container_last_seen{name=~".+"} > 30)
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Contenedor de Docker no disponible (A4)"
+          description: "El contenedor {{ $labels.name }} dejó de reportar hace más de 30 segundos."
+
+  - name: alertas-servicios
+    rules:
+      # A5: MariaDB Caída
+      - alert: MariaDBCaida
+        expr: up{job="mariadb"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Base de Datos MariaDB caída (A5)"
+          description: "El exportador de MariaDB reporta estado caido."
+
+      # A6: Django Sin Responder
+      - alert: DjangoSinResponder
+        expr: up{job="django"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Aplicación Django sin responder (A6)"
+          description: "El contenedor Django/Apache no está disponible."
+
+      # A7: Tomcat Sin Responder
+      - alert: TomcatSinResponder
+        expr: up{job="tomcat"} == 0 or absent(up{job="tomcat"})
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Servidor Tomcat no disponible (A7)"
+          description: "El target de monitoreo asignado a Tomcat está caído."
+
+      # A8: WordPress Sin Responder
+      - alert: WordPressSinResponder
+        expr: probe_success{job="wordpress_blackbox"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Sitio Web WordPress sin responder (A8)"
+          description: "El Blackbox Exporter reporta que el HTTP status no es 2xx o falló la conexión."

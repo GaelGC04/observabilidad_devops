@@ -1,0 +1,5 @@
+CREATE USER 'exporter'@'%' IDENTIFIED BY 'password';
+
+GRANT PROCESS, REPLICATION CLIENT, SELECT ON *.* TO 'exporter'@'%';
+
+FLUSH PRIVILEGES;

@@ -1,0 +1,91 @@
+services:
+  prometheus:
+    image: prom/prometheus
+    networks:
+      - observabilidad_net
+    container_name: prometheus
+    volumes:
+      - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./prometheus/rules:/etc/prometheus/rules
+    ports:
+      - "9090:9090"
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager
+    networks:
+      - observabilidad_net
+    container_name: alertmanager
+    volumes:
+      - ./alertmanager:/etc/alertmanager
+    ports:
+      - "9093:9093"
+    restart: unless-stopped
+
+  blackbox:
+    image: prom/blackbox-exporter
+    ports:
+      - "9116:9115"
+    volumes:
+      - ./blackbox:/config
+    container_name: blackbox
+    networks:
+      - observabilidad_net
+
+  grafana:
+    image: grafana/grafana
+    networks:
+      - observabilidad_net
+    container_name: grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+    restart: unless-stopped
+
+  node_exporter:
+    image: prom/node-exporter
+    networks:
+      - observabilidad_net
+    container_name: node_exporter
+    ports:
+      - "9100:9100"
+    restart: unless-stopped
+
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor
+    networks:
+      - observabilidad_net
+    container_name: cadvisor
+    ports:
+      - "8081:8080"
+    volumes:
+      - /:/rootfs:ro
+      - /var/run:/var/run:ro
+      - /sys:/sys:ro
+      - /var/lib/docker/:/var/lib/docker:ro
+    restart: unless-stopped
+  mariadb_exporter:
+    image: prom/mysqld-exporter
+    networks:
+      - observabilidad_net
+      - wp_default
+    volumes:
+      - ./mariadb/.my.cnf:/etc/mysql/.my.cnf
+    command:
+      - "--config.my-cnf=/etc/mysql/.my.cnf"
+      - "--no-collect.slave_status"
+    container_name: mariadb_exporter
+    environment:
+      DATA_SOURCE_NAME: "root:rootpassword@(hola-db:3306)/" 
+    ports:
+      - "9104:9104"
+    restart: unless-stopped
+volumes:
+  grafana_data:
+
+networks:
+  observabilidad_net:
+    external: true
+  wp_default:
+    external: true
